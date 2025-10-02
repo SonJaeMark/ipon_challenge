@@ -1046,37 +1046,37 @@
                 <div class="bill-column" data-bill="20">
                     <div class="bill-title">₱20</div>
                     <div class="circles-grid" id="circles-20"></div>
-                    <div class="bill-total">₱<span id="total-20">0</span> / ₱1,000</div>
+                    <div class="bill-total">₱<span id="total-20">0</span> / ₱<span id="target-20">1,200</span></div>
                 </div>
 
                 <div class="bill-column" data-bill="50">
                     <div class="bill-title">₱50</div>
                     <div class="circles-grid" id="circles-50"></div>
-                    <div class="bill-total">₱<span id="total-50">0</span> / ₱2,500</div>
+                    <div class="bill-total">₱<span id="total-50">0</span> / ₱<span id="target-50">2,500</span></div>
                 </div>
 
                 <div class="bill-column" data-bill="100">
                     <div class="bill-title">₱100</div>
                     <div class="circles-grid" id="circles-100"></div>
-                    <div class="bill-total">₱<span id="total-100">0</span> / ₱5,000</div>
+                    <div class="bill-total">₱<span id="total-100">0</span> / ₱<span id="target-100">5,000</span></div>
                 </div>
 
                 <div class="bill-column" data-bill="200">
                     <div class="bill-title">₱200</div>
                     <div class="circles-grid" id="circles-200"></div>
-                    <div class="bill-total">₱<span id="total-200">0</span> / ₱10,000</div>
+                    <div class="bill-total">₱<span id="total-200">0</span> / ₱<span id="target-200">10,000</span></div>
                 </div>
 
                 <div class="bill-column" data-bill="500">
                     <div class="bill-title">₱500</div>
                     <div class="circles-grid" id="circles-500"></div>
-                    <div class="bill-total">₱<span id="total-500">0</span> / ₱25,000</div>
+                    <div class="bill-total">₱<span id="total-500">0</span> / ₱<span id="target-500">25,000</span></div>
                 </div>
 
                 <div class="bill-column" data-bill="1000">
                     <div class="bill-title">₱1000</div>
                     <div class="circles-grid" id="circles-1000"></div>
-                    <div class="bill-total">₱<span id="total-1000">0</span> / ₱50,000</div>
+                    <div class="bill-total">₱<span id="total-1000">0</span> / ₱<span id="target-1000">16,300</span></div>
                 </div>
             </div>
 
@@ -1182,18 +1182,60 @@
         let lastProgressPercent = 0;
         let currentCircleSize = 'medium';
 
-        // Bill denominations and their targets
-        const billConfig = {
-            20: { target: 1000, circles: 50 },
+        // Bill denominations and their targets - dynamically calculated based on target amount
+        let billConfig = {
+            20: { target: 1200, circles: 60 },
             50: { target: 2500, circles: 50 },
             100: { target: 5000, circles: 50 },
             200: { target: 10000, circles: 50 },
             500: { target: 25000, circles: 50 },
-            1000: { target: 50000, circles: 50 }
+            1000: { target: 16300, circles: 16 }
         };
+
+        // Function to calculate bill configuration based on target amount
+        function calculateBillConfig(targetAmount) {
+            // Start with base circle counts using percentage distribution
+            let config = {
+                20: { circles: Math.floor(targetAmount * 0.02 / 20), target: 0 },
+                50: { circles: Math.floor(targetAmount * 0.04167 / 50), target: 0 },
+                100: { circles: Math.floor(targetAmount * 0.08333 / 100), target: 0 },
+                200: { circles: Math.floor(targetAmount * 0.16667 / 200), target: 0 },
+                500: { circles: Math.floor(targetAmount * 0.41667 / 500), target: 0 },
+                1000: { circles: Math.floor(targetAmount * 0.27166 / 1000), target: 0 }
+            };
+            
+            // Calculate current total based on circles
+            let currentTotal = 0;
+            Object.keys(config).forEach(bill => {
+                const billValue = parseInt(bill);
+                currentTotal += config[bill].circles * billValue;
+            });
+            
+            // Distribute the remaining amount by adding circles to largest denominations first
+            let remaining = targetAmount - currentTotal;
+            const denominations = [1000, 500, 200, 100, 50, 20]; // Start with largest
+            
+            for (let denom of denominations) {
+                while (remaining >= denom) {
+                    config[denom].circles++;
+                    remaining -= denom;
+                }
+            }
+            
+            // Now calculate the exact targets based on final circle counts
+            Object.keys(config).forEach(bill => {
+                const billValue = parseInt(bill);
+                config[bill].target = config[bill].circles * billValue;
+            });
+            
+            return config;
+        }
 
         // Initialize the app
         document.addEventListener('DOMContentLoaded', function() {
+            // Update bill config based on default target amount
+            billConfig = calculateBillConfig(userTargetAmount);
+            updateBillTargetDisplays();
             initializeCircles();
             setupEventListeners();
         });
@@ -1363,6 +1405,16 @@
             });
         }
 
+        // Update bill target displays based on current configuration
+        function updateBillTargetDisplays() {
+            Object.keys(billConfig).forEach(bill => {
+                const targetElement = document.getElementById(`target-${bill}`);
+                if (targetElement) {
+                    targetElement.textContent = billConfig[bill].target.toLocaleString();
+                }
+            });
+        }
+
         // Load user progress from Google Sheets
         async function loadUserProgress() {
             if (!currentUser) return;
@@ -1395,6 +1447,11 @@
                     
                     // Update target amount display
                     document.getElementById('targetAmountDisplay').textContent = userTargetAmount.toLocaleString();
+                    
+                    // Recalculate bill configuration based on loaded target amount
+                    billConfig = calculateBillConfig(userTargetAmount);
+                    updateBillTargetDisplays();
+                    initializeCircles();
                     
                     // Apply saved theme color if available
                     if (data.color) {
@@ -1991,5 +2048,5 @@
             }
         }
     </script>
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'986096da32b2bc51',t:'MTc1OTAzNDcwNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98813329d6ebb9f0',t:'MTc1OTM3NjY1Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
